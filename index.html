@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>退職金受取 税額計算アプリ</title>
+<style>
+  :root{
+    --blue:#1a5fa8; --blue-dark:#124a85; --blue-pale:#eaf2fb;
+    --border:#c9d6e4; --text:#1f2d3d; --muted:#5b6b7c;
+    --warn-bg:#fff7e6; --warn-border:#e0a800;
+    --ok:#0d7a3f;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    margin:0; background:#f4f7fa; color:var(--text); line-height:1.6;}
+  header{background:var(--blue); color:#fff; padding:14px 20px;}
+  header h1{margin:0; font-size:1.25rem;}
+  header p{margin:4px 0 0; font-size:.8rem; opacity:.9;}
+  main{max-width:960px; margin:0 auto; padding:16px;}
+  .card{background:#fff; border:1px solid var(--border); border-radius:10px;
+    padding:16px; margin-bottom:16px;}
+  .card h2{margin:0 0 10px; font-size:1.05rem; color:var(--blue-dark);
+    border-left:4px solid var(--blue); padding-left:8px;}
+  .card.disabled .body{display:none;}
+  .row{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:8px;}
+  .field{display:flex; flex-direction:column; min-width:150px; flex:1;}
+  .field label{font-size:.78rem; color:var(--muted); margin-bottom:2px;}
+  .field input,.field select{padding:8px; border:1px solid var(--border);
+    border-radius:6px; font-size:1rem; background:#fff;}
+  .field input:focus,.field select:focus{outline:2px solid var(--blue); border-color:var(--blue);}
+  .check{display:flex; align-items:center; gap:6px; font-size:.88rem; margin:4px 0;}
+  .check input{width:18px; height:18px;}
+  .toggle{display:flex; align-items:center; gap:8px; font-size:.95rem; font-weight:bold;}
+  .toggle input{width:20px; height:20px;}
+  .note{font-size:.78rem; color:var(--muted);}
+  button.calc{display:block; width:100%; padding:14px; font-size:1.15rem; font-weight:bold;
+    color:#fff; background:var(--blue); border:none; border-radius:10px; cursor:pointer;}
+  button.calc:hover{background:var(--blue-dark);}
+  .error{background:#fdecec; border:1px solid #d9534f; color:#a02622;
+    padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:.9rem;}
+  .warn{background:var(--warn-bg); border:1px solid var(--warn-border);
+    padding:8px 12px; border-radius:8px; margin:8px 0; font-size:.85rem;}
+  table.result{width:100%; border-collapse:collapse; font-size:.9rem; margin-top:8px;}
+  table.result th,table.result td{border:1px solid var(--border); padding:6px 8px;}
+  table.result th{background:var(--blue-pale); text-align:left; width:46%; font-weight:normal;}
+  table.result td{text-align:right; font-variant-numeric:tabular-nums;}
+  table.result td.left{text-align:left;}
+  .amount-big{font-size:1.1rem; font-weight:bold;}
+  .total-box{background:var(--blue-pale); border:2px solid var(--blue); border-radius:10px;
+    padding:14px 16px; margin-bottom:16px;}
+  .total-box h2{margin:0 0 8px; font-size:1.1rem; color:var(--blue-dark); border:none; padding:0;}
+  .total-grid{display:flex; flex-wrap:wrap; gap:16px;}
+  .total-item{flex:1; min-width:160px; background:#fff; border-radius:8px; padding:10px 12px;
+    border:1px solid var(--border);}
+  .total-item .lbl{font-size:.78rem; color:var(--muted);}
+  .total-item .val{font-size:1.25rem; font-weight:bold;}
+  .total-item.tax .val{color:#b3261e;}
+  .total-item.net .val{color:var(--ok);}
+  .detail{font-size:.82rem; color:var(--muted); background:#f7fafc;
+    border:1px dashed var(--border); border-radius:8px; padding:8px 12px; margin-top:8px;}
+  .detail ul{margin:4px 0; padding-left:18px;}
+  footer{max-width:960px; margin:0 auto; padding:8px 16px 40px; font-size:.75rem; color:var(--muted);}
+  footer ul{padding-left:18px;}
+  @media (max-width:600px){ .field{min-width:120px;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>退職金受取 税額計算アプリ（一括受取）</h1>
+  <p>複数の退職金・DC一時金の受取パターンごとの税負担を計算します（令和7年度税制改正対応）</p>
+</header>
+<main>
+
+  <div id="inputs"></div>
+
+  <button class="calc" onclick="run()">計算する</button>
+
+  <div id="output" style="margin-top:16px;"></div>
+
+</main>
+<footer>
+  <b>計算ルール（出典：国税庁タックスアンサー No.1420・No.2732・No.2735、令和7年度税制改正大綱）</b>
+  <ul>
+    <li>退職所得控除：勤続20年以下 40万円×年数（最低80万円）、20年超 800万円＋70万円×（年数−20年）。勤続年数の1年未満端数は切上げ。</li>
+    <li>課税退職所得＝（収入−控除）×1/2（1,000円未満切捨て）。役員等勤続5年以下は1/2なし。役員以外で勤続5年以下は控除後300万円超部分が1/2なし。</li>
+    <li>所得税は分離課税の速算表＋復興特別所得税2.1%（1円未満切捨て）。住民税は市町村民税6%＋道府県民税4%（各100円未満切捨て）。</li>
+    <li>重複調整：本年分がDC以外→前年以前4年内の退職金／前年以前9年内のDC一時金（2026年1月1日以後受取分から。それ以前のDC受取は4年内）と勤続期間が重複する場合、重複年数（1年未満切捨て）分の控除相当額を減額。本年分がDC一時金→前年以前19年内の退職金等が対象。調整後の控除額が80万円未満となる場合は最低80万円を保障。</li>
+    <li>前の退職金が控除額に満たない場合は「みなし勤続年数」（800万円以下：収入÷40万円、800万円超：（収入−800万円）÷70万円＋20、1年未満切捨て）で重複期間を計算。</li>
+    <li>同一年に複数の支払を受ける場合は収入を合算し、勤続期間は最長期間に重複しない期間を加算して通算。</li>
+  </ul>
+  <p>※本アプリは概算シミュレーションです。実際の課税は源泉徴収・申告時に確定します。障害者加算（＋100万円）は各退職金のチェックで反映できます。</p>
+</footer>
+
+<script id="calc-core">
+/* ===== 計算コア（DOM非依存） ===== */
+
+const YEN = n => n.toLocaleString("ja-JP") + "円";
+
+function d(str){ // "YYYY-MM-DD" -> Date（ローカル）
+  const [y,m,dd] = str.split("-").map(Number);
+  return new Date(y, m-1, dd);
+}
+function addDays(dt, n){ const r = new Date(dt); r.setDate(r.getDate()+n); return r; }
+function addYears(dt, n){ const r = new Date(dt); r.setFullYear(r.getFullYear()+n); return r; }
+
+// 開始日〜終了日（両端含む）の丸め前経過年数（満年数）と端数有無
+function fullYearsInclusive(start, endInclusive){
+  const endEx = addDays(endInclusive, 1); // 排他端に変換
+  let y = endEx.getFullYear() - start.getFullYear();
+  if (addYears(start, y) > endEx) y--;
+  const hasFraction = addYears(start, y) < endEx;
+  return { years: y, hasFraction };
+}
+function yearsCeil(start, endInclusive){   // 勤続年数（切上げ）
+  const {years, hasFraction} = fullYearsInclusive(start, endInclusive);
+  return Math.max(1, years + (hasFraction ? 1 : 0));
+}
+function yearsFloor(start, endInclusive){  // 重複年数（切捨て）
+  return Math.max(0, fullYearsInclusive(start, endInclusive).years);
+}
+
+// 退職所得控除の基本式（最低80万円あり）
+function deductionByYears(n){
+  if (n <= 0) return 0;
+  return n <= 20 ? Math.max(800000, 400000*n) : 8000000 + 700000*(n-20);
+}
+// 重複分の控除相当額（最低保障なし）
+function deductionEquivalent(n){
+  if (n <= 0) return 0;
+  return n <= 20 ? 400000*n : 8000000 + 700000*(n-20);
+}
+// みなし勤続年数（前の退職金収入が控除に満たない場合）
+function minashiYears(income){
+  const n = income <= 8000000 ? income/400000 : (income-8000000)/700000 + 20;
+  return Math.floor(n);
+}
+
+/* 期間集合ユーティリティ：期間は {s:Date, e:Date}（両端含む） */
+function mergeIntervals(list){
+  const arr = list.filter(x=>x.s<=x.e).slice().sort((a,b)=>a.s-b.s);
+  const out = [];
+  for (const iv of arr){
+    const last = out[out.length-1];
+    if (last && iv.s <= addDays(last.e,1)) { if (iv.e > last.e) last.e = iv.e; }
+    else out.push({s:new Date(iv.s), e:new Date(iv.e)});
+  }
+  return out;
+}
+function intersectSets(setA, setB){
+  const out = [];
+  for (const a of setA) for (const b of setB){
+    const s = a.s > b.s ? a.s : b.s;
+    const e = a.e < b.e ? a.e : b.e;
+    if (s <= e) out.push({s,e});
+  }
+  return mergeIntervals(out);
+}
+function floorYearsOfSet(set){
+  if (set.length === 0) return 0;
+  if (set.length === 1) return yearsFloor(set[0].s, set[0].e);
+  const days = set.reduce((t,iv)=> t + Math.round((iv.e-iv.s)/86400000) + 1, 0);
+  return Math.floor(days / 365.2425);
+}
+function ceilYearsOfSet(set){
+  if (set.length === 0) return 0;
+  if (set.length === 1) return yearsCeil(set[0].s, set[0].e);
+  const days = set.reduce((t,iv)=> t + Math.round((iv.e-iv.s)/86400000) + 1, 0);
+  return Math.max(1, Math.ceil(days / 365.2425));
+}
+
+// 所得税速算表（分離課税・平成27年分以後）＋復興特別所得税2.1%（1円未満切捨て）
+function incomeTaxOn(taxable){
+  let t;
+  if      (taxable <= 1949000)  t = taxable*0.05;
+  else if (taxable <= 3299000)  t = taxable*0.10 -   97500;
+  else if (taxable <= 6949000)  t = taxable*0.20 -  427500;
+  else if (taxable <= 8999000)  t = taxable*0.23 -  636000;
+  else if (taxable <= 17999000) t = taxable*0.33 - 1536000;
+  else if (taxable <= 39999000) t = taxable*0.40 - 2796000;
+  else                          t = taxable*0.45 - 4796000;
+  return Math.floor(t * 1.021);
+}
+function residentTaxOn(taxable){
+  const city = Math.floor(taxable*0.06/100)*100;
+  const pref = Math.floor(taxable*0.04/100)*100;
+  return city + pref;
+}
+
+/*
+ payments: [{no, isDC, isOfficer, isDisability, income, start:"YYYY-MM-DD", end:"YYYY-MM-DD", receive:"YYYY-MM-DD"}]
+ 戻り値: {events:[...], totals:{...}, warnings:[...]}
+*/
+function calculateAll(payments){
+  const warnings = [];
+  const pays = payments.map(p => ({
+    ...p, sd: d(p.start), ed: d(p.end), rd: d(p.receive),
+    rYear: d(p.receive).getFullYear()
+  })).sort((a,b)=> a.rd - b.rd);
+
+  // 受取年ごとにグループ化（同一年＝合算計算）
+  const byYear = new Map();
+  for (const p of pays){
+    if (!byYear.has(p.rYear)) byYear.set(p.rYear, []);
+    byYear.get(p.rYear).push(p);
+  }
+  const events = [];
+  for (const [year, list] of [...byYear.entries()].sort((a,b)=>a[0]-b[0])){
+    const ev = { year, payments: list, notes: [] };
+    ev.income = list.reduce((t,p)=> t + p.income, 0);
+    ev.hasDC = list.some(p=>p.isDC);
+    ev.periodSet = mergeIntervals(list.map(p=>({s:p.sd, e:p.ed})));
+    ev.serviceYears = ceilYearsOfSet(ev.periodSet);
+    if (list.length > 1) ev.notes.push(`同一年（${year}年）受取のため${list.length}件を合算し、勤続期間を通算して計算`);
+
+    // 種別判定（1/2課税の適用可否）
+    const officer = list.some(p=>p.isOfficer);
+    if (list.length === 1){
+      const p = list[0];
+      if (p.isOfficer && ev.serviceYears <= 5) ev.kind = "officer";       // 特定役員
+      else if (!p.isOfficer && ev.serviceYears <= 5) ev.kind = "short";   // 短期
+      else ev.kind = "general";
+    } else {
+      ev.kind = "general";
+      if (ev.serviceYears <= 5 || officer){
+        ev.kind = officer && ev.serviceYears<=5 ? "officer" : (ev.serviceYears<=5 ? "short" : "general");
+        warnings.push(`${year}年受取：同一年に複数の退職金があり勤続5年以下または役員退職金を含みます。混在ケース（国税庁コード2741）は簡易計算のため、実際の税額と異なる場合があります。`);
+      }
+    }
+
+    // ---- 重複調整（前年以前の受取分） ----
+    ev.baseDeduction = deductionByYears(ev.serviceYears);
+    const priorSets = [];
+    for (const pe of events){ // events は年順に構築済み＝すべて過去年
+      for (const pp of pe.payments){
+        const gap = year - pp.rYear;           // 「前年以前n年内」= gap が 1〜n
+        let windowN = 0, rule = "";
+        if (ev.hasDC){
+          windowN = 19; rule = "本年分がDC一時金のため前年以前19年内で判定";
+        } else if (pp.isDC){
+          if (pp.rYear >= 2026){ windowN = 9; rule = "前のDC一時金が2026年以後受取のため前年以前9年内で判定（令和7年度改正）"; }
+          else { windowN = 4; rule = "前のDC一時金が2025年以前受取のため前年以前4年内で判定（旧法）"; }
+        } else {
+          windowN = 4; rule = "前年以前4年内で判定";
+        }
+        if (gap >= 1 && gap <= windowN){
+          // 前の退職金が控除額を使い切っていなければ「みなし勤続期間」で重複を計算
+          let pSet, minashiNote = "";
+          if (pe.income < pe.deduction){
+            const my = minashiYears(pe.income);
+            if (my <= 0){ ev.notes.push(`${pp.rYear}年受取分：みなし勤続年数0年のため重複調整なし`); continue; }
+            // みなし期間＝勤続期間の初日からみなし勤続年数経過日の前日まで
+            const first = pe.periodSet[0].s;
+            pSet = [{ s:first, e:addDays(addYears(first, my), -1) }];
+            minashiNote = `（前の退職金${YEN(pe.income)}＜控除額${YEN(pe.deduction)}のため、みなし勤続年数${my}年で判定）`;
+          } else {
+            pSet = pe.periodSet;
+          }
+          priorSets.push(...pSet);
+          ev.notes.push(`${pp.rYear}年受取分（${pp.isDC?"DC":"DC以外"}）と重複調整：${rule}${minashiNote}`);
+        } else if (gap >= 1){
+          ev.notes.push(`${pp.rYear}年受取分は${rule.replace("で判定","")}の対象期間外（${gap}年前）→ 調整なし・控除フル適用`);
+        }
+      }
+    }
+    let overlapYears = 0;
+    if (priorSets.length){
+      const overlapSet = intersectSets(ev.periodSet, mergeIntervals(priorSets));
+      overlapYears = floorYearsOfSet(overlapSet);
+      if (overlapYears > 0){
+        ev.notes.push(`勤続期間の重複：${overlapYears}年（1年未満切捨て）→ 控除額を${YEN(deductionEquivalent(overlapYears))}減額`);
+      } else {
+        ev.notes.push("勤続期間の重複が1年未満のため控除減額なし");
+      }
+    }
+    ev.overlapYears = overlapYears;
+    const adjusted = ev.baseDeduction - deductionEquivalent(overlapYears);
+    ev.deduction = Math.max(800000, adjusted);
+    if (overlapYears > 0 && adjusted < 800000){
+      ev.notes.push(`調整後の控除額（${YEN(Math.max(0,adjusted))}）が80万円未満のため、最低保障の80万円を適用（国税庁No.2732）`);
+    }
+    if (list.some(p=>p.isDisability)){
+      ev.deduction += 1000000;
+      ev.notes.push("障害者となったことに直接基因する退職のため控除額に100万円加算");
+    }
+
+    // ---- 課税退職所得・税額 ----
+    const diff = Math.max(0, ev.income - ev.deduction);
+    if (ev.kind === "officer"){
+      ev.taxable = Math.floor(diff/1000)*1000;
+      ev.notes.push("役員等勤続年数5年以下（特定役員退職手当等）のため2分の1課税なし");
+    } else if (ev.kind === "short"){
+      ev.taxable = diff <= 3000000
+        ? Math.floor(diff/2/1000)*1000
+        : Math.floor((1500000 + (diff-3000000))/1000)*1000;
+      ev.notes.push("勤続年数5年以下（短期退職手当等）のため控除後300万円超部分は2分の1課税なし");
+    } else {
+      ev.taxable = Math.floor(diff/2/1000)*1000;
+    }
+    ev.incomeTax = ev.taxable > 0 ? incomeTaxOn(ev.taxable) : 0;
+    ev.residentTax = ev.taxable > 0 ? residentTaxOn(ev.taxable) : 0;
+    ev.totalTax = ev.incomeTax + ev.residentTax;
+    ev.net = ev.income - ev.totalTax;
+    events.push(ev);
+  }
+
+  const totals = {
+    income: events.reduce((t,e)=>t+e.income,0),
+    tax:    events.reduce((t,e)=>t+e.totalTax,0),
+    net:    events.reduce((t,e)=>t+e.net,0),
+  };
+  return { events, totals, warnings };
+}
+</script>
+
+<script>
+/* ===== UI ===== */
+const NUM = ["1回目","2回目","3回目"];
+
+function paymentBlock(i){
+  const req = i===0 ? "" : ` <label class="toggle"><input type="checkbox" id="en${i}" onchange="toggleBlock(${i})"> この退職金を使う</label>`;
+  return `
+  <div class="card ${i===0?"":"disabled"}" id="card${i}">
+    <h2 style="display:flex; justify-content:space-between; align-items:center;">
+      <span>退職金 ${NUM[i]}</span>${req}
+    </h2>
+    <div class="body">
+      <div class="row">
+        <div class="field">
+          <label>⓪ 種類</label>
+          <select id="type${i}" onchange="onTypeChange(${i})">
+            <option value="normal">DC以外（会社退職金・小規模企業共済など）</option>
+            <option value="dc">DC（企業型DC・iDeCoの老齢一時金）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>① 受取退職金（税引き前・円）</label>
+          <input type="text" id="income${i}" inputmode="numeric" placeholder="例：20,000,000" onblur="fmtNum(this)">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label id="lblStart${i}">入社日（勤続開始日）</label>
+          <input type="date" id="start${i}">
+        </div>
+        <div class="field">
+          <label id="lblEnd${i}">退職日（勤続終了日）</label>
+          <input type="date" id="end${i}" onchange="syncReceive(${i})">
+        </div>
+        <div class="field">
+          <label id="lblRecv${i}">受取日（税額は受取「年」で判定）</label>
+          <input type="date" id="receive${i}">
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="officer${i}"> 役員等として受け取る退職金（勤続5年以下なら1/2課税なし）</label>
+      <label class="check"><input type="checkbox" id="disab${i}"> 障害者となったことが直接の原因の退職（控除＋100万円）</label>
+      <p class="note" id="noteDC${i}" style="display:none;">DCは「拠出期間」で控除を計算します。受取を後ろにずらしても控除額は増えませんが、受取年によって他の退職金との重複判定（19年／9年ルール）が変わります。</p>
+    </div>
+  </div>`;
+}
+
+function toggleBlock(i){
+  const on = document.getElementById(`en${i}`).checked;
+  document.getElementById(`card${i}`).classList.toggle("disabled", !on);
+}
+function onTypeChange(i){
+  const isDC = document.getElementById(`type${i}`).value === "dc";
+  document.getElementById(`lblStart${i}`).textContent = isDC ? "拠出開始日" : "入社日（勤続開始日）";
+  document.getElementById(`lblEnd${i}`).textContent   = isDC ? "拠出終了日" : "退職日（勤続終了日）";
+  document.getElementById(`lblRecv${i}`).textContent  = isDC ? "一時金の受取日（後ろ倒し可）" : "受取日（通常は退職日と同年）";
+  document.getElementById(`noteDC${i}`).style.display = isDC ? "block" : "none";
+}
+function syncReceive(i){
+  const end = document.getElementById(`end${i}`).value;
+  const recv = document.getElementById(`receive${i}`);
+  if (end && !recv.value) recv.value = end;
+}
+function fmtNum(el){
+  const v = el.value.replace(/[^\d]/g,"");
+  el.value = v ? Number(v).toLocaleString("ja-JP") : "";
+}
+function numVal(id){
+  return Number(document.getElementById(id).value.replace(/[^\d]/g,"")) || 0;
+}
+
+document.getElementById("inputs").innerHTML = [0,1,2].map(paymentBlock).join("");
+
+function run(){
+  const out = document.getElementById("output");
+  const payments = [];
+  const errors = [];
+  for (let i=0;i<3;i++){
+    if (i>0 && !document.getElementById(`en${i}`).checked) continue;
+    const income = numVal(`income${i}`);
+    const start = document.getElementById(`start${i}`).value;
+    const end = document.getElementById(`end${i}`).value;
+    const receive = document.getElementById(`receive${i}`).value || end;
+    const name = `退職金${NUM[i]}`;
+    if (!income) errors.push(`${name}：受取額を入力してください`);
+    if (!start || !end) errors.push(`${name}：開始日・終了日を入力してください`);
+    if (start && end && start >= end) errors.push(`${name}：終了日は開始日より後にしてください`);
+    if (end && receive && receive < end) errors.push(`${name}：受取日は終了日以後にしてください`);
+    if (errors.length) continue;
+    payments.push({
+      no: i+1,
+      isDC: document.getElementById(`type${i}`).value === "dc",
+      isOfficer: document.getElementById(`officer${i}`).checked,
+      isDisability: document.getElementById(`disab${i}`).checked,
+      income, start, end, receive
+    });
+  }
+  if (errors.length){
+    out.innerHTML = `<div class="error">${errors.join("<br>")}</div>`;
+    return;
+  }
+  const res = calculateAll(payments);
+  render(res);
+  out.scrollIntoView({behavior:"smooth"});
+}
+
+function render(res){
+  const out = document.getElementById("output");
+  let html = "";
+  html += `<div class="total-box"><h2>■ 合計（全受取分）</h2><div class="total-grid">
+    <div class="total-item"><div class="lbl">受取退職金（税引き前）合計</div><div class="val">${YEN(res.totals.income)}</div></div>
+    <div class="total-item tax"><div class="lbl">⑦ 税負担合計額</div><div class="val">${YEN(res.totals.tax)}</div></div>
+    <div class="total-item net"><div class="lbl">⑧ 手取り合計（税引き後）</div><div class="val">${YEN(res.totals.net)}</div></div>
+  </div></div>`;
+
+  for (const w of res.warnings) html += `<div class="warn">⚠ ${w}</div>`;
+
+  for (const ev of res.events){
+    const names = ev.payments.map(p=>{
+      const kind = p.isDC ? "DC" : "DC以外";
+      return `退職金${NUM[p.no-1]}（${kind}・${YEN(p.income)}・期間 ${p.start}〜${p.end}）`;
+    }).join("<br>");
+    const kindLabel = ev.hasDC && ev.payments.every(p=>p.isDC) ? "DC"
+      : ev.payments.every(p=>!p.isDC) ? "DC以外" : "DC＋DC以外（同一年合算）";
+    html += `<div class="card">
+      <h2>${ev.year}年受取分</h2>
+      <table class="result">
+        <tr><th>⓪ 退職金の種類</th><td class="left">${kindLabel}<br><span class="note">${names}</span></td></tr>
+        <tr><th>① 受取退職金（税引き前）</th><td>${YEN(ev.income)}</td></tr>
+        <tr><th>② 勤続年数（DC拠出年数）</th><td>${ev.serviceYears}年（1年未満切上げ）</td></tr>
+        <tr><th>③ 退職所得控除額</th><td>${YEN(ev.deduction)}${ev.overlapYears>0?`<br><span class="note">（調整前 ${YEN(ev.baseDeduction)} − 重複${ev.overlapYears}年分 ${YEN(deductionEquivalent(ev.overlapYears))}${ev.payments.some(p=>p.isDisability)?" ＋障害者加算100万円":""}）</span>`:""}</td></tr>
+        <tr><th>④ 課税対象金額</th><td>${YEN(ev.taxable)}</td></tr>
+        <tr><th>⑤ 所得税額（復興特別所得税込み）</th><td>${YEN(ev.incomeTax)}</td></tr>
+        <tr><th>⑥ 住民税額（10%）</th><td>${YEN(ev.residentTax)}</td></tr>
+        <tr><th>⑦ 税負担合計額</th><td class="amount-big">${YEN(ev.totalTax)}</td></tr>
+        <tr><th>⑧ 受取退職金（税引き後）</th><td class="amount-big">${YEN(ev.net)}</td></tr>
+      </table>
+      ${ev.notes.length?`<div class="detail"><b>適用ルール・計算過程</b><ul>${ev.notes.map(n=>`<li>${n}</li>`).join("")}</ul></div>`:""}
+    </div>`;
+  }
+  out.innerHTML = html;
+}
+</script>
+</body>
+</html>
