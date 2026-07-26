@@ -38,6 +38,32 @@
   .toggle{display:flex; align-items:center; gap:8px; font-size:.95rem; font-weight:bold;}
   .toggle input{width:20px; height:20px;}
   .note{font-size:.78rem; color:var(--muted);}
+  .tabs{display:flex; gap:6px; background:#fff; border:1px solid var(--border);
+    border-radius:10px; padding:6px; margin-bottom:16px;}
+  .tabs button{flex:1; padding:11px 8px; font-size:1rem; font-weight:bold; cursor:pointer;
+    border:none; border-radius:8px; background:transparent; color:var(--muted); font-family:inherit;}
+  .tabs button.active{background:var(--blue); color:#fff;}
+  .tabs button .sub{display:block; font-size:.7rem; font-weight:normal; opacity:.85;}
+  .derived{background:var(--blue-pale); border:1px solid var(--border); border-radius:8px;
+    padding:8px 12px; margin:4px 0 8px; font-size:.9rem; color:var(--blue-dark); font-weight:bold;}
+  .derived .sub{display:block; font-size:.78rem; font-weight:normal; color:var(--muted);}
+  .field input[type=number]{font-size:1.05rem; font-weight:bold; text-align:center;}
+  .field.hasdate{min-width:235px;}
+  .field.birthfield{max-width:300px;}
+  .seireki{display:flex; align-items:center; gap:4px;}
+  .seireki input{flex:1; min-width:0;}
+  .wareki{display:flex; align-items:center; flex-wrap:wrap; gap:2px 3px; margin-top:5px;}
+  .tag{font-size:.7rem; color:var(--muted); background:#eef3f8; border:1px solid var(--border);
+    border-radius:4px; padding:2px 4px; flex:none;}
+  .wareki .unit{font-size:.72rem; color:var(--muted); flex:none; margin-right:2px;}
+  .wareki select{padding:4px 1px; border:1px solid var(--border); border-radius:5px;
+    font-size:.8rem; background:#fff; color:var(--text); flex:none;}
+  .wareki input{width:2.7em; padding:4px 1px; border:1px solid var(--border); border-radius:5px;
+    font-size:.9rem; font-weight:bold; text-align:center; color:var(--text); background:#fff; flex:none;}
+  .wareki input::-webkit-outer-spin-button,.wareki input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+  .wareki input{-moz-appearance:textfield;}
+  .wareki.bad input,.wareki.bad select{border-color:#d9534f; background:#fdecec;}
+  .wareki.bad .tag{color:#a02622; border-color:#d9534f;}
   button.calc{display:block; width:100%; padding:14px; font-size:1.15rem; font-weight:bold;
     color:#fff; background:var(--blue); border:none; border-radius:10px; cursor:pointer;}
   button.calc:hover{background:var(--blue-dark);}
@@ -76,7 +102,23 @@
 </header>
 <main>
 
-  <div id="inputs"></div>
+  <div class="tabs">
+    <button type="button" id="tabSimple" onclick="setMode('simple')">簡易入力<span class="sub">年齢で入力</span></button>
+    <button type="button" id="tabDetail" onclick="setMode('detail')">詳細入力<span class="sub">年月日で入力</span></button>
+  </div>
+
+  <div id="simpleWrap">
+    <div class="card">
+      <h2>ご本人の生年月日</h2>
+      <div class="row" id="birthRow"></div>
+      <p class="note">DCの重複判定（19年／9年ルール）は「西暦何年に受け取ったか」で変わるため、生年月日から受取年を計算します。</p>
+    </div>
+    <div id="simpleInputs"></div>
+  </div>
+
+  <div id="detailWrap">
+    <div id="inputs"></div>
+  </div>
 
   <button class="calc" onclick="run()">計算する</button>
 
@@ -93,6 +135,8 @@
     <li>前の退職金が控除額に満たない場合は「みなし勤続年数」（800万円以下：収入÷40万円、800万円超：（収入−800万円）÷70万円＋20、1年未満切捨て）で重複期間を計算。</li>
     <li>同一年に複数の支払を受ける場合は収入を合算し、勤続期間は最長期間に重複しない期間を加算して通算。</li>
   </ul>
+  <p>※日付はすべて西暦（カレンダー）と和暦（元号・年・月・日）のどちらからでも入力でき、片方に入れるともう片方が自動で埋まります。対応元号は明治・大正・昭和・平成・令和で、元号の期間外の日付（例：昭和64年3月1日）は赤く表示されます。</p>
+  <p>※「簡易入力」は生年月日と年齢から期間を組み立てます（入社日＝入社年齢の誕生日、退職日＝退職年齢の誕生日の前日）。したがって在職年数＝退職年齢−入社年齢ちょうどになります。実際の入社日・退職日で1年未満の端数切上げを反映したい場合は「詳細入力」をお使いください。</p>
   <p>※本アプリは概算シミュレーションです。実際の課税は源泉徴収・申告時に確定します。障害者加算（＋100万円）は各退職金のチェックで反映できます。</p>
 </footer>
 
@@ -321,6 +365,73 @@ function calculateAll(payments){
 /* ===== UI ===== */
 const NUM = ["1回目","2回目","3回目"];
 
+/* ===== 和暦⇔西暦（すべての日付欄で併用） ===== */
+const ERAS = [
+  {name:"令和", base:2019, start:"2019-05-01", end:null       },
+  {name:"平成", base:1989, start:"1989-01-08", end:"2019-04-30"},
+  {name:"昭和", base:1926, start:"1926-12-25", end:"1989-01-07"},
+  {name:"大正", base:1912, start:"1912-07-30", end:"1926-12-24"},
+  {name:"明治", base:1868, start:"1868-01-25", end:"1912-07-29"},
+];
+
+function warekiBlock(id, defEra){
+  const opts = ERAS.map(e=>`<option value="${e.name}"${e.name===defEra?" selected":""}>${e.name}</option>`).join("");
+  return `<div class="wareki" id="w_${id}">
+    <span class="tag">和暦</span>
+    <select id="${id}_era" onchange="fromWareki('${id}')">${opts}</select>
+    <input type="number" id="${id}_y" min="1" max="99" inputmode="numeric" oninput="fromWareki('${id}')"><span class="unit">年</span>
+    <input type="number" id="${id}_m" min="1" max="12" inputmode="numeric" oninput="fromWareki('${id}')"><span class="unit">月</span>
+    <input type="number" id="${id}_d" min="1" max="31" inputmode="numeric" oninput="fromWareki('${id}')"><span class="unit">日</span>
+  </div>`;
+}
+// 西暦カレンダー＋和暦欄をひとまとめにした入力欄
+function dateField(id, labelId, labelText, defEra, cls){
+  return `<div class="field hasdate ${cls||""}">
+    <label id="${labelId}">${labelText}</label>
+    <div class="seireki"><span class="tag">西暦</span><input type="date" id="${id}" onchange="onDateInput('${id}')"></div>
+    ${warekiBlock(id, defEra)}
+  </div>`;
+}
+function markWareki(id, ok){
+  document.getElementById(`w_${id}`).classList.toggle("bad", !ok);
+}
+// 和暦欄 → 西暦欄
+function fromWareki(id){
+  const era = ERAS.find(e => e.name === document.getElementById(`${id}_era`).value);
+  const y = Number(document.getElementById(`${id}_y`).value);
+  const m = Number(document.getElementById(`${id}_m`).value);
+  const dd = Number(document.getElementById(`${id}_d`).value);
+  if (!y || !m || !dd){ markWareki(id, true); return; }   // 入力途中は判定しない
+  const yy = era.base + y - 1;
+  const dt = new Date(yy, m-1, dd);
+  if (dt.getFullYear()!==yy || dt.getMonth()!==m-1 || dt.getDate()!==dd){ markWareki(id,false); return; }
+  const s = fmtDate(dt);
+  if (s < era.start || (era.end && s > era.end)){ markWareki(id,false); return; } // 元号の範囲外
+  markWareki(id, true);
+  document.getElementById(id).value = s;
+  afterDateChange(id);
+}
+// 西暦欄 → 和暦欄
+function toWareki(id){
+  const v = document.getElementById(id).value;
+  if (!v) return;
+  const era = ERAS.find(e => v >= e.start && (!e.end || v <= e.end));
+  if (!era){ markWareki(id, false); return; }
+  const [y,m,dd] = v.split("-").map(Number);
+  document.getElementById(`${id}_era`).value = era.name;
+  document.getElementById(`${id}_y`).value = y - era.base + 1;
+  document.getElementById(`${id}_m`).value = m;
+  document.getElementById(`${id}_d`).value = dd;
+  markWareki(id, true);
+}
+function onDateInput(id){ toWareki(id); afterDateChange(id); }
+// 日付が変わったときの各画面固有の処理
+function afterDateChange(id){
+  if (id === "birth") { updateAllSimple(); return; }
+  const m = id.match(/^end(\d)$/);
+  if (m) syncReceive(Number(m[1]));
+}
+
 function paymentBlock(i){
   const req = i===0 ? "" : ` <label class="toggle"><input type="checkbox" id="en${i}" onchange="toggleBlock(${i})"> この退職金を使う</label>`;
   return `
@@ -343,18 +454,9 @@ function paymentBlock(i){
         </div>
       </div>
       <div class="row">
-        <div class="field">
-          <label id="lblStart${i}">入社日（勤続開始日）</label>
-          <input type="date" id="start${i}">
-        </div>
-        <div class="field">
-          <label id="lblEnd${i}">退職日（勤続終了日）</label>
-          <input type="date" id="end${i}" onchange="syncReceive(${i})">
-        </div>
-        <div class="field">
-          <label id="lblRecv${i}">受取日（税額は受取「年」で判定）</label>
-          <input type="date" id="receive${i}">
-        </div>
+        ${dateField(`start${i}`,  `lblStart${i}`, "入社日（勤続開始日）", "昭和")}
+        ${dateField(`end${i}`,    `lblEnd${i}`,   "退職日（勤続終了日）", "令和")}
+        ${dateField(`receive${i}`,`lblRecv${i}`,  "受取日（税額は受取「年」で判定）", "令和")}
       </div>
       <label class="check"><input type="checkbox" id="officer${i}"> 役員等として受け取る退職金（勤続5年以下なら1/2課税なし）</label>
       <label class="check"><input type="checkbox" id="disab${i}"> 障害者となったことが直接の原因の退職（控除＋100万円）</label>
@@ -377,7 +479,7 @@ function onTypeChange(i){
 function syncReceive(i){
   const end = document.getElementById(`end${i}`).value;
   const recv = document.getElementById(`receive${i}`);
-  if (end && !recv.value) recv.value = end;
+  if (end && !recv.value){ recv.value = end; toWareki(`receive${i}`); }
 }
 function fmtNum(el){
   const v = el.value.replace(/[^\d]/g,"");
@@ -389,7 +491,174 @@ function numVal(id){
 
 document.getElementById("inputs").innerHTML = [0,1,2].map(paymentBlock).join("");
 
+/* ===== 簡易入力（年齢ベース） ===== */
+
+function simpleBlock(i){
+  const req = i===0 ? "" : ` <label class="toggle"><input type="checkbox" id="s_en${i}" onchange="toggleSimple(${i})"> この退職金を使う</label>`;
+  return `
+  <div class="card ${i===0?"":"disabled"}" id="s_card${i}">
+    <h2 style="display:flex; justify-content:space-between; align-items:center;">
+      <span>退職金 ${NUM[i]}</span>${req}
+    </h2>
+    <div class="body">
+      <div class="row">
+        <div class="field">
+          <label>⓪ 種類</label>
+          <select id="s_type${i}" onchange="onSimpleType(${i})">
+            <option value="normal">DC以外（会社退職金・小規模企業共済など）</option>
+            <option value="dc">DC（企業型DC・iDeCoの老齢一時金）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>① 受取退職金（税引き前・円）</label>
+          <input type="text" id="s_income${i}" inputmode="numeric" placeholder="例：20,000,000" onblur="fmtNum(this)">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label id="s_lblIn${i}">何歳で入社したか</label>
+          <input type="number" id="s_ageIn${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="22" oninput="updateSimple(${i})">
+        </div>
+        <div class="field">
+          <label id="s_lblOut${i}">何歳で退職したか</label>
+          <input type="number" id="s_ageOut${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="60" oninput="updateSimple(${i})" onchange="syncSimpleRecv(${i})">
+        </div>
+        <div class="field">
+          <label id="s_lblRecv${i}">何歳で受け取ったか</label>
+          <input type="number" id="s_ageRecv${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="60" oninput="updateSimple(${i})">
+        </div>
+      </div>
+      <div class="derived" id="s_derived${i}">在職年数：－</div>
+      <label class="check"><input type="checkbox" id="s_officer${i}"> 役員等として受け取る退職金（勤続5年以下なら1/2課税なし）</label>
+      <label class="check"><input type="checkbox" id="s_disab${i}"> 障害者となったことが直接の原因の退職（控除＋100万円）</label>
+      <p class="note" id="s_noteDC${i}" style="display:none;">DCは「拠出期間」で控除を計算します。受取を後ろにずらしても控除額は増えませんが、受取年によって他の退職金との重複判定（19年／9年ルール）が変わります。</p>
+    </div>
+  </div>`;
+}
+document.getElementById("birthRow").innerHTML =
+  dateField("birth", "lblBirth", "生年月日（年齢から受取年を判定します）", "昭和", "birthfield");
+document.getElementById("simpleInputs").innerHTML = [0,1,2].map(simpleBlock).join("");
+
+function toggleSimple(i){
+  const on = document.getElementById(`s_en${i}`).checked;
+  document.getElementById(`s_card${i}`).classList.toggle("disabled", !on);
+}
+function onSimpleType(i){
+  const isDC = document.getElementById(`s_type${i}`).value === "dc";
+  document.getElementById(`s_lblIn${i}`).textContent   = isDC ? "何歳でDCを始めたか" : "何歳で入社したか";
+  document.getElementById(`s_lblOut${i}`).textContent  = isDC ? "何歳でDCを終了したか" : "何歳で退職したか";
+  document.getElementById(`s_lblRecv${i}`).textContent = isDC ? "何歳でDCを受け取ったか" : "何歳で退職金を受け取ったか";
+  document.getElementById(`s_noteDC${i}`).style.display = isDC ? "block" : "none";
+  updateSimple(i);
+}
+function syncSimpleRecv(i){
+  const out = document.getElementById(`s_ageOut${i}`).value;
+  const recv = document.getElementById(`s_ageRecv${i}`);
+  if (out !== "" && recv.value === "") { recv.value = out; updateSimple(i); }
+}
+function ageVal(id){
+  const v = document.getElementById(id).value;
+  return v === "" ? null : Number(v);
+}
+function fmtDate(dt){
+  const p = n => String(n).padStart(2,"0");
+  return `${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())}`;
+}
+// 生年月日＋年齢 → 期間・受取日（勤続年数がちょうど「退職年齢−入社年齢」になるよう設定）
+function simplePeriod(birthStr, ageIn, ageOut, ageRecv){
+  const b = d(birthStr);
+  return {
+    start:   fmtDate(addYears(b, ageIn)),
+    end:     fmtDate(addDays(addYears(b, ageOut), -1)),
+    receive: fmtDate(addYears(b, ageRecv))
+  };
+}
+function updateSimple(i){
+  const box = document.getElementById(`s_derived${i}`);
+  const isDC = document.getElementById(`s_type${i}`).value === "dc";
+  const label = isDC ? "DC加入年数" : "在職年数";
+  const birth = document.getElementById("birth").value;
+  const ageIn = ageVal(`s_ageIn${i}`), ageOut = ageVal(`s_ageOut${i}`), ageRecv = ageVal(`s_ageRecv${i}`);
+  if (ageIn === null || ageOut === null || ageOut <= ageIn){
+    box.innerHTML = `${label}：－`;
+    return;
+  }
+  let sub = "";
+  if (birth){
+    const pr = simplePeriod(birth, ageIn, ageOut, ageRecv === null ? ageOut : ageRecv);
+    sub = `<span class="sub">${pr.start.slice(0,4)}年〜${pr.end.slice(0,4)}年`
+        + (ageRecv === null ? "" : ` ／ 受取は ${pr.receive.slice(0,4)}年`) + `</span>`;
+  } else {
+    sub = `<span class="sub">生年月日を入力すると受取年（西暦）も表示されます</span>`;
+  }
+  box.innerHTML = `${label}：${ageOut - ageIn}年${sub}`;
+}
+function updateAllSimple(){ [0,1,2].forEach(updateSimple); }
+updateAllSimple();
+
+/* ===== モード切り替え ===== */
+let mode = "simple";
+function setMode(m){
+  mode = m;
+  document.getElementById("simpleWrap").style.display = m === "simple" ? "" : "none";
+  document.getElementById("detailWrap").style.display = m === "detail" ? "" : "none";
+  document.getElementById("tabSimple").classList.toggle("active", m === "simple");
+  document.getElementById("tabDetail").classList.toggle("active", m === "detail");
+  document.getElementById("output").innerHTML = "";
+  try { localStorage.setItem("taishokukin-mode", m); } catch(e){}
+}
+let savedMode = "simple";
+try { savedMode = localStorage.getItem("taishokukin-mode") || "simple"; } catch(e){}
+setMode(savedMode);
+
 function run(){
+  return mode === "simple" ? runSimple() : runDetail();
+}
+
+function runSimple(){
+  const out = document.getElementById("output");
+  const payments = [];
+  const errors = [];
+  const birth = document.getElementById("birth").value;
+  if (!birth) errors.push("生年月日を入力してください");
+  for (let i=0;i<3;i++){
+    if (i>0 && !document.getElementById(`s_en${i}`).checked) continue;
+    const isDC = document.getElementById(`s_type${i}`).value === "dc";
+    const income = numVal(`s_income${i}`);
+    const ageIn = ageVal(`s_ageIn${i}`), ageOut = ageVal(`s_ageOut${i}`);
+    let ageRecv = ageVal(`s_ageRecv${i}`);
+    if (ageRecv === null) ageRecv = ageOut;
+    const name = `退職金${NUM[i]}`;
+    const wIn  = isDC ? "DC開始年齢" : "入社年齢";
+    const wOut = isDC ? "DC終了年齢" : "退職年齢";
+    if (!income) errors.push(`${name}：受取額を入力してください`);
+    if (ageIn === null || ageOut === null) errors.push(`${name}：${wIn}・${wOut}を入力してください`);
+    else {
+      if (ageOut <= ageIn) errors.push(`${name}：${wOut}は${wIn}より後（大きい数）にしてください`);
+      if (ageRecv < ageOut) errors.push(`${name}：受取年齢は${wOut}以上にしてください`);
+      if (ageIn < 0 || ageRecv > 100) errors.push(`${name}：年齢は0〜100歳の範囲で入力してください`);
+    }
+    if (errors.length) continue;
+    const pr = simplePeriod(birth, ageIn, ageOut, ageRecv);
+    payments.push({
+      no: i+1,
+      isDC,
+      isOfficer: document.getElementById(`s_officer${i}`).checked,
+      isDisability: document.getElementById(`s_disab${i}`).checked,
+      income, start: pr.start, end: pr.end, receive: pr.receive,
+      desc: `${ageIn}歳〜${ageOut}歳（${pr.start.slice(0,4)}年〜${pr.end.slice(0,4)}年）・${ageRecv}歳で受取（${pr.receive.slice(0,4)}年）`
+    });
+  }
+  if (errors.length){
+    out.innerHTML = `<div class="error">${errors.join("<br>")}</div>`;
+    return;
+  }
+  const res = calculateAll(payments);
+  render(res);
+  out.scrollIntoView({behavior:"smooth"});
+}
+
+function runDetail(){
   const out = document.getElementById("output");
   const payments = [];
   const errors = [];
@@ -436,7 +705,7 @@ function render(res){
   for (const ev of res.events){
     const names = ev.payments.map(p=>{
       const kind = p.isDC ? "DC" : "DC以外";
-      return `退職金${NUM[p.no-1]}（${kind}・${YEN(p.income)}・期間 ${p.start}〜${p.end}）`;
+      return `退職金${NUM[p.no-1]}（${kind}・${YEN(p.income)}・${p.desc || `期間 ${p.start}〜${p.end}`}）`;
     }).join("<br>");
     const kindLabel = ev.hasDC && ev.payments.every(p=>p.isDC) ? "DC"
       : ev.payments.every(p=>!p.isDC) ? "DC以外" : "DC＋DC以外（同一年合算）";
