@@ -53,7 +53,7 @@
   .field.hasdate{min-width:228px;}
   .field.birthfield{max-width:300px;}
   .seireki{display:flex; align-items:center; gap:4px;}
-  .seireki input{flex:1; min-width:0;}
+  .seireki input{flex:1; min-width:0; padding:5px 8px; font-size:.98rem;}
   .wareki{display:flex; align-items:center; flex-wrap:wrap; gap:2px; margin-top:5px;}
   .tag{font-size:.66rem; color:var(--muted); background:#eef3f8; border:1px solid var(--border);
     border-radius:4px; padding:2px 3px; flex:none;}
@@ -478,10 +478,16 @@ function onTypeChange(i){
   document.getElementById(`lblRecv${i}`).textContent  = isDC ? "一時金の受取日（後ろ倒し可）" : "受取日（通常は退職日と同年）";
   document.getElementById(`noteDC${i}`).style.display = isDC ? "block" : "none";
 }
+// 退職日を入れる／変えると受取日も追随。ただし受取日を自分で別の日にしていた場合はそのまま残す
 function syncReceive(i){
   const end = document.getElementById(`end${i}`).value;
   const recv = document.getElementById(`receive${i}`);
-  if (end && !recv.value){ recv.value = end; toWareki(`receive${i}`); }
+  if (!end) return;
+  if (!recv.value || recv.value === recv.dataset.auto){
+    recv.value = end;
+    recv.dataset.auto = end;
+    toWareki(`receive${i}`);
+  }
 }
 function fmtNum(el){
   const v = el.value.replace(/[^\d]/g,"");
@@ -553,10 +559,16 @@ function onSimpleType(i){
   document.getElementById(`s_noteDC${i}`).style.display = isDC ? "block" : "none";
   updateSimple(i);
 }
+// 退職年齢に追随（詳細入力の受取日と同じ考え方）。自分で変えた受取年齢は残す
 function syncSimpleRecv(i){
   const out = document.getElementById(`s_ageOut${i}`).value;
   const recv = document.getElementById(`s_ageRecv${i}`);
-  if (out !== "" && recv.value === "") { recv.value = out; updateSimple(i); }
+  if (out === "") return;
+  if (recv.value === "" || recv.value === recv.dataset.auto){
+    recv.value = out;
+    recv.dataset.auto = out;
+    updateSimple(i);
+  }
 }
 function ageVal(id){
   const v = document.getElementById(id).value;
