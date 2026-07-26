@@ -47,19 +47,21 @@
   .derived{background:var(--blue-pale); border:1px solid var(--border); border-radius:8px;
     padding:8px 12px; margin:4px 0 8px; font-size:.9rem; color:var(--blue-dark); font-weight:bold;}
   .derived .sub{display:block; font-size:.78rem; font-weight:normal; color:var(--muted);}
-  .field input[type=number]{font-size:1.05rem; font-weight:bold; text-align:center;}
-  .field.hasdate{min-width:235px;}
+  .field input.agebox{font-size:1.05rem; font-weight:bold; text-align:center;}
+  input::placeholder{color:#a3b0bd; font-weight:normal; opacity:1;}
+  input::-webkit-input-placeholder{color:#a3b0bd; font-weight:normal;}
+  .field.hasdate{min-width:228px;}
   .field.birthfield{max-width:300px;}
   .seireki{display:flex; align-items:center; gap:4px;}
   .seireki input{flex:1; min-width:0;}
-  .wareki{display:flex; align-items:center; flex-wrap:wrap; gap:2px 3px; margin-top:5px;}
-  .tag{font-size:.7rem; color:var(--muted); background:#eef3f8; border:1px solid var(--border);
-    border-radius:4px; padding:2px 4px; flex:none;}
-  .wareki .unit{font-size:.72rem; color:var(--muted); flex:none; margin-right:2px;}
-  .wareki select{padding:4px 1px; border:1px solid var(--border); border-radius:5px;
-    font-size:.8rem; background:#fff; color:var(--text); flex:none;}
-  .wareki input{width:2.7em; padding:4px 1px; border:1px solid var(--border); border-radius:5px;
-    font-size:.9rem; font-weight:bold; text-align:center; color:var(--text); background:#fff; flex:none;}
+  .wareki{display:flex; align-items:center; flex-wrap:wrap; gap:2px; margin-top:5px;}
+  .tag{font-size:.66rem; color:var(--muted); background:#eef3f8; border:1px solid var(--border);
+    border-radius:4px; padding:2px 3px; flex:none;}
+  .wareki .unit{font-size:.7rem; color:var(--muted); flex:none; margin:0 1px 0 0;}
+  .wareki select{padding:4px 0; border:1px solid var(--border); border-radius:5px;
+    font-size:.78rem; background:#fff; color:var(--text); flex:none;}
+  .wareki input{width:2.3em; padding:4px 0; border:1px solid var(--border); border-radius:5px;
+    font-size:.85rem; font-weight:bold; text-align:center; color:var(--text); background:#fff; flex:none;}
   .wareki input::-webkit-outer-spin-button,.wareki input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
   .wareki input{-moz-appearance:textfield;}
   .wareki.bad input,.wareki.bad select{border-color:#d9534f; background:#fdecec;}
@@ -517,15 +519,15 @@ function simpleBlock(i){
       <div class="row">
         <div class="field">
           <label id="s_lblIn${i}">何歳で入社したか</label>
-          <input type="number" id="s_ageIn${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="22" oninput="updateSimple(${i})">
+          <input type="number" class="agebox" id="s_ageIn${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="例：22" oninput="updateSimple(${i})">
         </div>
         <div class="field">
           <label id="s_lblOut${i}">何歳で退職したか</label>
-          <input type="number" id="s_ageOut${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="60" oninput="updateSimple(${i})" onchange="syncSimpleRecv(${i})">
+          <input type="number" class="agebox" id="s_ageOut${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="例：60" oninput="updateSimple(${i})" onchange="syncSimpleRecv(${i})">
         </div>
         <div class="field">
           <label id="s_lblRecv${i}">何歳で受け取ったか</label>
-          <input type="number" id="s_ageRecv${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="60" oninput="updateSimple(${i})">
+          <input type="number" class="agebox" id="s_ageRecv${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="例：60" oninput="updateSimple(${i})">
         </div>
       </div>
       <div class="derived" id="s_derived${i}">在職年数：－</div>
