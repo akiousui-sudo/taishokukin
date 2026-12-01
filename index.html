@@ -47,6 +47,9 @@
   .derived{background:var(--blue-pale); border:1px solid var(--border); border-radius:8px;
     padding:8px 12px; margin:4px 0 8px; font-size:.9rem; color:var(--blue-dark); font-weight:bold;}
   .derived .sub{display:block; font-size:.78rem; font-weight:normal; color:var(--muted);}
+  .ruleNote{background:var(--blue-pale); border:1px solid var(--border); border-radius:10px;
+    padding:10px 14px; margin-bottom:16px; font-size:.82rem; color:var(--text);}
+  .ruleNote b{color:var(--blue-dark);}
   .field input.agebox{font-size:1.05rem; font-weight:bold; text-align:center;}
   input::placeholder{color:#a3b0bd; font-weight:normal; opacity:1;}
   input::-webkit-input-placeholder{color:#a3b0bd; font-weight:normal;}
@@ -94,7 +97,8 @@
   .detail ul{margin:4px 0; padding-left:18px;}
   footer{max-width:960px; margin:0 auto; padding:8px 16px 40px; font-size:.75rem; color:var(--muted);}
   footer ul{padding-left:18px;}
-  @media (max-width:600px){ .field{min-width:120px;} }
+  @media (max-width:600px){ .field{min-width:120px;}
+    .tabs button{padding:10px 2px; font-size:.86rem;} .tabs button .sub{font-size:.64rem;} }
 </style>
 </head>
 <body>
@@ -105,17 +109,23 @@
 <main>
 
   <div class="tabs">
-    <button type="button" id="tabSimple" onclick="setMode('simple')">簡易入力<span class="sub">年齢で入力</span></button>
+    <button type="button" id="tabAge" onclick="setMode('age')">かんたん入力<span class="sub">年齢だけ</span></button>
+    <button type="button" id="tabSimple" onclick="setMode('simple')">簡易入力<span class="sub">生年月日＋年齢</span></button>
     <button type="button" id="tabDetail" onclick="setMode('detail')">詳細入力<span class="sub">年月日で入力</span></button>
   </div>
 
   <div id="simpleWrap">
-    <div class="card">
+    <div class="card" id="birthCard">
       <h2>ご本人の生年月日</h2>
       <div class="row" id="birthRow"></div>
       <p class="note">DCの重複判定（19年／9年ルール）は「西暦何年に受け取ったか」で変わるため、生年月日から受取年を計算します。</p>
     </div>
     <div id="simpleInputs"></div>
+    <div class="ruleNote" id="ageRuleNote">
+      <b>新ルール（令和7年度税制改正後）で計算します。</b>
+      生年月日は不要です。DCの重複判定は「今回分がDC＝前19年内／前のDC一時金＝前9年内」で固定して計算します。
+      実際の受取年が2025年以前で旧ルール（4年内）になるケースを見たいときは「簡易入力」（生年月日あり）または「詳細入力」をお使いください。
+    </div>
   </div>
 
   <div id="detailWrap">
@@ -133,12 +143,13 @@
     <li>退職所得控除：勤続20年以下 40万円×年数（最低80万円）、20年超 800万円＋70万円×（年数−20年）。勤続年数の1年未満端数は切上げ。</li>
     <li>課税退職所得＝（収入−控除）×1/2（1,000円未満切捨て）。役員等勤続5年以下は1/2なし。役員以外で勤続5年以下は控除後300万円超部分が1/2なし。</li>
     <li>所得税は分離課税の速算表＋復興特別所得税2.1%（1円未満切捨て）。住民税は市町村民税6%＋道府県民税4%（各100円未満切捨て）。</li>
-    <li>重複調整：本年分がDC以外→前年以前4年内の退職金／前年以前9年内のDC一時金（2026年1月1日以後受取分から。それ以前のDC受取は4年内）と勤続期間が重複する場合、重複年数（1年未満切捨て）分の控除相当額を減額。本年分がDC一時金→前年以前19年内の退職金等が対象。調整後の控除額が80万円未満となる場合は最低80万円を保障。</li>
+    <li>重複調整：本年分がDC以外→前年以前4年内の退職金／前年以前9年内のDC一時金（2026年1月1日以後受取分から。それ以前のDC受取は4年内）と勤続期間が重複する場合、重複年数（1年未満切捨て）分の控除相当額を減額。本年分がDC一時金→前年以前19年内の退職金等が対象。調整後の控除額が80万円未満となる場合は最低80万円を保障。<br><b>「かんたん入力」タブは生年月日を使わず、常に新ルール（令和7年度改正後：前のDC一時金＝前9年内／今回分がDC＝前19年内）で計算します。</b>「簡易入力」「詳細入力」タブは実際の受取年で判定し、前のDC一時金が2025年以前受取なら旧ルール（4年内）を適用します。</li>
     <li>前の退職金が控除額に満たない場合は「みなし勤続年数」（800万円以下：収入÷40万円、800万円超：（収入−800万円）÷70万円＋20、1年未満切捨て）で重複期間を計算。</li>
-    <li>同一年に複数の支払を受ける場合は収入を合算し、勤続期間は最長期間に重複しない期間を加算して通算。</li>
+    <li>同一年（かんたん入力では同じ受取年齢）に複数の支払を受ける場合は収入を合算し、勤続期間は最長期間に重複しない期間を加算して通算。</li>
   </ul>
   <p>※日付はすべて西暦（カレンダー）と和暦（元号・年・月・日）のどちらからでも入力でき、片方に入れるともう片方が自動で埋まります。対応元号は明治・大正・昭和・平成・令和で、元号の期間外の日付（例：昭和64年3月1日）は赤く表示されます。</p>
-  <p>※「簡易入力」は生年月日と年齢から期間を組み立てます（入社日＝入社年齢の誕生日、退職日＝退職年齢の誕生日の前日）。したがって在職年数＝退職年齢−入社年齢ちょうどになります。実際の入社日・退職日で1年未満の端数切上げを反映したい場合は「詳細入力」をお使いください。</p>
+  <p>※入力方法は3つから選べます。「かんたん入力」＝年齢だけ（生年月日なし・新ルール固定）／「簡易入力」＝生年月日＋年齢（受取年を西暦で判定）／「詳細入力」＝年月日。</p>
+  <p>※「簡易入力」は生年月日と年齢から期間を組み立てます（入社日＝入社年齢の誕生日、退職日＝退職年齢の誕生日の前日）。したがって在職年数＝退職年齢−入社年齢ちょうどになります。「かんたん入力」も在職年数（DC加入年数）＝退職年齢−入社年齢ちょうど、受取の前後関係＝受取年齢の差、として計算します。実際の入社日・退職日で1年未満の端数切上げを反映したい場合は「詳細入力」をお使いください。</p>
   <p>※本アプリは概算シミュレーションです。実際の課税は源泉徴収・申告時に確定します。障害者加算（＋100万円）は各退職金のチェックで反映できます。</p>
 </footer>
 
@@ -240,8 +251,15 @@ function residentTaxOn(taxable){
 /*
  payments: [{no, isDC, isOfficer, isDisability, income, start:"YYYY-MM-DD", end:"YYYY-MM-DD", receive:"YYYY-MM-DD"}]
  戻り値: {events:[...], totals:{...}, warnings:[...]}
+ opts（省略可・省略時は従来どおり）
+  opts.yearLabel   : 受取タイミングの表示名を作る関数（既定は "2025年"）。年齢だけの入力では "60歳" を返す
+  opts.newRuleOnly : true なら前のDC一時金を常に「前9年内」で判定（令和7年度改正後の姿に固定）
 */
-function calculateAll(payments){
+function calculateAll(payments, opts){
+  opts = opts || {};
+  const byAge = !!opts.yearLabel;                 // 年齢表示（かんたん入力）かどうか
+  const YL = opts.yearLabel || (y => `${y}年`);
+  const newRuleOnly = !!opts.newRuleOnly;
   const warnings = [];
   const pays = payments.map(p => ({
     ...p, sd: d(p.start), ed: d(p.end), rd: d(p.receive),
@@ -261,7 +279,9 @@ function calculateAll(payments){
     ev.hasDC = list.some(p=>p.isDC);
     ev.periodSet = mergeIntervals(list.map(p=>({s:p.sd, e:p.ed})));
     ev.serviceYears = ceilYearsOfSet(ev.periodSet);
-    if (list.length > 1) ev.notes.push(`同一年（${year}年）受取のため${list.length}件を合算し、勤続期間を通算して計算`);
+    if (list.length > 1) ev.notes.push(byAge
+      ? `同じタイミング（${YL(year)}受取）で${list.length}件あるため合算し、勤続期間を通算して計算`
+      : `同一年（${year}年）受取のため${list.length}件を合算し、勤続期間を通算して計算`);
 
     // 種別判定（1/2課税の適用可否）
     const officer = list.some(p=>p.isOfficer);
@@ -274,7 +294,7 @@ function calculateAll(payments){
       ev.kind = "general";
       if (ev.serviceYears <= 5 || officer){
         ev.kind = officer && ev.serviceYears<=5 ? "officer" : (ev.serviceYears<=5 ? "short" : "general");
-        warnings.push(`${year}年受取：同一年に複数の退職金があり勤続5年以下または役員退職金を含みます。混在ケース（国税庁コード2741）は簡易計算のため、実際の税額と異なる場合があります。`);
+        warnings.push(`${YL(year)}受取：${byAge?"同じタイミング":"同一年"}に複数の退職金があり勤続5年以下または役員退職金を含みます。混在ケース（国税庁コード2741）は簡易計算のため、実際の税額と異なる場合があります。`);
       }
     }
 
@@ -286,19 +306,20 @@ function calculateAll(payments){
         const gap = year - pp.rYear;           // 「前年以前n年内」= gap が 1〜n
         let windowN = 0, rule = "";
         if (ev.hasDC){
-          windowN = 19; rule = "本年分がDC一時金のため前年以前19年内で判定";
+          windowN = 19; rule = byAge ? "今回分がDC一時金のため前19年内で判定" : "本年分がDC一時金のため前年以前19年内で判定";
         } else if (pp.isDC){
-          if (pp.rYear >= 2026){ windowN = 9; rule = "前のDC一時金が2026年以後受取のため前年以前9年内で判定（令和7年度改正）"; }
+          if (newRuleOnly){ windowN = 9; rule = "前のDC一時金は新ルール（令和7年度改正）のため前9年内で判定"; }
+          else if (pp.rYear >= 2026){ windowN = 9; rule = "前のDC一時金が2026年以後受取のため前年以前9年内で判定（令和7年度改正）"; }
           else { windowN = 4; rule = "前のDC一時金が2025年以前受取のため前年以前4年内で判定（旧法）"; }
         } else {
-          windowN = 4; rule = "前年以前4年内で判定";
+          windowN = 4; rule = byAge ? "前4年内で判定" : "前年以前4年内で判定";
         }
         if (gap >= 1 && gap <= windowN){
           // 前の退職金が控除額を使い切っていなければ「みなし勤続期間」で重複を計算
           let pSet, minashiNote = "";
           if (pe.income < pe.deduction){
             const my = minashiYears(pe.income);
-            if (my <= 0){ ev.notes.push(`${pp.rYear}年受取分：みなし勤続年数0年のため重複調整なし`); continue; }
+            if (my <= 0){ ev.notes.push(`${YL(pp.rYear)}受取分：みなし勤続年数0年のため重複調整なし`); continue; }
             // みなし期間＝勤続期間の初日からみなし勤続年数経過日の前日まで
             const first = pe.periodSet[0].s;
             pSet = [{ s:first, e:addDays(addYears(first, my), -1) }];
@@ -307,9 +328,9 @@ function calculateAll(payments){
             pSet = pe.periodSet;
           }
           priorSets.push(...pSet);
-          ev.notes.push(`${pp.rYear}年受取分（${pp.isDC?"DC":"DC以外"}）と重複調整：${rule}${minashiNote}`);
+          ev.notes.push(`${YL(pp.rYear)}受取分（${pp.isDC?"DC":"DC以外"}）と重複調整：${rule}${minashiNote}`);
         } else if (gap >= 1){
-          ev.notes.push(`${pp.rYear}年受取分は${rule.replace("で判定","")}の対象期間外（${gap}年前）→ 調整なし・控除フル適用`);
+          ev.notes.push(`${YL(pp.rYear)}受取分は${rule.replace("で判定","")}の対象期間外（${gap}年前）→ 調整なし・控除フル適用`);
         }
       }
     }
@@ -366,6 +387,7 @@ function calculateAll(payments){
 <script>
 /* ===== UI ===== */
 const NUM = ["1回目","2回目","3回目"];
+let mode = "simple";   // "age"＝かんたん入力（年齢だけ）／"simple"＝簡易入力（生年月日＋年齢）／"detail"＝詳細入力
 
 /* ===== 和暦⇔西暦（すべての日付欄で併用） ===== */
 const ERAS = [
@@ -578,6 +600,12 @@ function fmtDate(dt){
   const p = n => String(n).padStart(2,"0");
   return `${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())}`;
 }
+/* かんたん入力（年齢だけ）用：計算コアは日付で動くため、内部だけで使う「仮の誕生日」を置く。
+   基準を2026-07-01にすると受取年は必ず 2026+受取年齢 ＝ 2026年以後になり、
+   常に新ルール（前9年内／前19年内）で判定される。西暦そのものは画面に出さない。 */
+const SYNTH_BIRTH = "2026-07-01";
+const SYNTH_BASE_YEAR = 2026;
+const ageOfYear = y => y - SYNTH_BASE_YEAR;   // 合成した受取年 → 受取年齢
 // 生年月日＋年齢 → 期間・受取日（勤続年数がちょうど「退職年齢−入社年齢」になるよう設定）
 function simplePeriod(birthStr, ageIn, ageOut, ageRecv){
   const b = d(birthStr);
@@ -598,7 +626,15 @@ function updateSimple(i){
     return;
   }
   let sub = "";
-  if (birth){
+  if (mode === "age"){
+    const endWord = isDC ? "終了" : "退職";
+    let t;
+    if (ageRecv === null)        t = `${ageIn}歳〜${ageOut}歳`;
+    else if (ageRecv === ageOut) t = `${ageIn}歳〜${ageOut}歳 ／ 受取は${endWord}と同時（${ageRecv}歳）`;
+    else if (ageRecv > ageOut)   t = `${ageIn}歳〜${ageOut}歳 ／ 受取は${endWord}の${ageRecv-ageOut}年後（${ageRecv}歳）`;
+    else                         t = `${ageIn}歳〜${ageOut}歳 ／ 受取年齢が${endWord}年齢より前です`;
+    sub = `<span class="sub">${t}</span>`;
+  } else if (birth){
     const pr = simplePeriod(birth, ageIn, ageOut, ageRecv === null ? ageOut : ageRecv);
     sub = `<span class="sub">${pr.start.slice(0,4)}年〜${pr.end.slice(0,4)}年`
         + (ageRecv === null ? "" : ` ／ 受取は ${pr.receive.slice(0,4)}年`) + `</span>`;
@@ -608,14 +644,21 @@ function updateSimple(i){
   box.innerHTML = `${label}：${ageOut - ageIn}年${sub}`;
 }
 function updateAllSimple(){ [0,1,2].forEach(updateSimple); }
-updateAllSimple();
 
 /* ===== モード切り替え ===== */
-let mode = "simple";
+// かんたん入力と簡易入力は年齢の入力欄を共用する（違いは生年月日欄の有無と判定ルール）
+const NOTE_DC_YEAR = "DCは「拠出期間」で控除を計算します。受取を後ろにずらしても控除額は増えませんが、受取年によって他の退職金との重複判定（19年／9年ルール）が変わります。";
+const NOTE_DC_AGE  = "DCは「拠出期間」で控除を計算します。受取を後ろにずらしても控除額は増えませんが、何歳で受け取るかによって他の退職金との重複判定（19年／9年ルール）が変わります。";
 function setMode(m){
+  if (!["age","simple","detail"].includes(m)) m = "simple";
   mode = m;
-  document.getElementById("simpleWrap").style.display = m === "simple" ? "" : "none";
+  document.getElementById("simpleWrap").style.display = m === "detail" ? "none" : "";
+  document.getElementById("birthCard").style.display   = m === "simple" ? "" : "none";
+  document.getElementById("ageRuleNote").style.display = m === "age" ? "" : "none";
   document.getElementById("detailWrap").style.display = m === "detail" ? "" : "none";
+  [0,1,2].forEach(i => { document.getElementById(`s_noteDC${i}`).textContent = m === "age" ? NOTE_DC_AGE : NOTE_DC_YEAR; });
+  updateAllSimple();
+  document.getElementById("tabAge").classList.toggle("active", m === "age");
   document.getElementById("tabSimple").classList.toggle("active", m === "simple");
   document.getElementById("tabDetail").classList.toggle("active", m === "detail");
   document.getElementById("output").innerHTML = "";
@@ -626,14 +669,15 @@ try { savedMode = localStorage.getItem("taishokukin-mode") || "simple"; } catch(
 setMode(savedMode);
 
 function run(){
-  return mode === "simple" ? runSimple() : runDetail();
+  return mode === "detail" ? runDetail() : runSimple();
 }
 
 function runSimple(){
   const out = document.getElementById("output");
   const payments = [];
   const errors = [];
-  const birth = document.getElementById("birth").value;
+  const isAge = mode === "age";   // かんたん入力＝生年月日なし（仮の誕生日で計算）
+  const birth = isAge ? SYNTH_BIRTH : document.getElementById("birth").value;
   if (!birth) errors.push("生年月日を入力してください");
   for (let i=0;i<3;i++){
     if (i>0 && !document.getElementById(`s_en${i}`).checked) continue;
@@ -660,14 +704,17 @@ function runSimple(){
       isOfficer: document.getElementById(`s_officer${i}`).checked,
       isDisability: document.getElementById(`s_disab${i}`).checked,
       income, start: pr.start, end: pr.end, receive: pr.receive,
-      desc: `${ageIn}歳〜${ageOut}歳（${pr.start.slice(0,4)}年〜${pr.end.slice(0,4)}年）・${ageRecv}歳で受取（${pr.receive.slice(0,4)}年）`
+      recvAge: isAge ? ageRecv : null,
+      desc: isAge ? `${ageIn}歳〜${ageOut}歳（${ageOut-ageIn}年）・${ageRecv}歳で受取` : `${ageIn}歳〜${ageOut}歳（${pr.start.slice(0,4)}年〜${pr.end.slice(0,4)}年）・${ageRecv}歳で受取（${pr.receive.slice(0,4)}年）`
     });
   }
   if (errors.length){
     out.innerHTML = `<div class="error">${errors.join("<br>")}</div>`;
     return;
   }
-  const res = calculateAll(payments);
+  const res = isAge
+    ? calculateAll(payments, { yearLabel: y => `${ageOfYear(y)}歳`, newRuleOnly: true })
+    : calculateAll(payments);
   render(res);
   out.scrollIntoView({behavior:"smooth"});
 }
@@ -724,7 +771,7 @@ function render(res){
     const kindLabel = ev.hasDC && ev.payments.every(p=>p.isDC) ? "DC"
       : ev.payments.every(p=>!p.isDC) ? "DC以外" : "DC＋DC以外（同一年合算）";
     html += `<div class="card">
-      <h2>${ev.year}年受取分</h2>
+      <h2>${ev.payments[0].recvAge != null ? `${ev.payments[0].recvAge}歳で受け取った分` : `${ev.year}年受取分`}</h2>
       <table class="result">
         <tr><th>⓪ 退職金の種類</th><td class="left">${kindLabel}<br><span class="note">${names}</span></td></tr>
         <tr><th>① 受取退職金（税引き前）</th><td>${YEN(ev.income)}</td></tr>
