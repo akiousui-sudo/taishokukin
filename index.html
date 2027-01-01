@@ -18,7 +18,10 @@
   *{box-sizing:border-box;}
   body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
     margin:0; background:#f4f7fa; color:var(--text); line-height:1.6;}
-  header{background:var(--blue); color:#fff; padding:14px 20px;}
+  header{background:var(--blue); color:#fff; padding:14px 20px; position:relative;}
+  #appVer{position:absolute; top:8px; right:12px; font-size:.75rem; opacity:.9; text-align:right; line-height:1.4;}
+  header h1{padding-right:9.5em;}
+  @media (max-width:600px){ #appVer{position:static; margin-bottom:2px;} #appVer br{display:none;} header h1{padding-right:0;} }
   header h1{margin:0; font-size:1.25rem;}
   header p{margin:4px 0 0; font-size:.8rem; opacity:.9;}
   main{max-width:960px; margin:0 auto; padding:16px;}
@@ -103,6 +106,7 @@
 </head>
 <body>
 <header>
+  <div id="appVer"></div>
   <h1>退職金受取 税額計算アプリ（一括受取）</h1>
   <p>複数の退職金・DC一時金の受取パターンごとの税負担を計算します（令和7年度税制改正対応）</p>
 </header>
@@ -386,6 +390,10 @@ function calculateAll(payments, opts){
 
 <script>
 /* ===== UI ===== */
+/* ===== 版番号（修正のたびに APP_VER と APP_DATE を上げる） ===== */
+const APP_VER = "1.3", APP_DATE = "2027-01-01";
+const APP_VER_TEXT = (() => { const [y, m, dd] = APP_DATE.split("-").map(Number); return `Ver.${APP_VER}（${y}年${m}月${dd}日更新）`; })();
+document.getElementById("appVer").innerHTML = APP_VER_TEXT.replace("（", " <br>").replace("）", "");
 const NUM = ["1回目","2回目","3回目"];
 let mode = "simple";   // "age"＝かんたん入力（年齢だけ）／"simple"＝簡易入力（生年月日＋年齢）／"detail"＝詳細入力
 
